@@ -1,0 +1,2064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HawkEye Audio Analyzer</title>
+  <style>
+    :root {
+      --bg-app: #090a0c;
+      --bg-panel: #0d0e11;
+      --bg-header: #121419;
+      --bg-btn: #191b22;
+      --bg-btn-hover: #242731;
+      --border-panel: #1f2229;
+      --border-light: #2d313b;
+      --accent-orange: #e05a2b;
+      --accent-orange-bright: #ff7b3a;
+      --accent-cyan: #00d2e6;
+      --accent-cyan-dim: #006c7a;
+      --accent-yellow: #ffcc00;
+      --accent-red: #d92626;
+      --text-main: #d8dce3;
+      --text-dim: #7b8291;
+      --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+      --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      overflow-x: hidden;
+      font-size: 11px;
+    }
+
+    /* App Container */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      min-height: 680px;
+      padding: 4px;
+      gap: 4px;
+      background: #060709;
+    }
+
+    /* Top Slim Transport Header */
+    .transport-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(180deg, #171920 0%, #101216 100%);
+      border: 1px solid var(--border-panel);
+      border-radius: 3px;
+      padding: 5px 10px;
+      flex-shrink: 0;
+    }
+
+    .transport-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--accent-orange-bright);
+      padding-right: 8px;
+      border-right: 1px solid var(--border-light);
+      font-size: 12px;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-orange);
+      box-shadow: 0 0 8px var(--accent-orange);
+    }
+
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent-cyan);
+      background: #0b0d10;
+      border: 1px solid var(--border-light);
+      padding: 2px 7px;
+      border-radius: 2px;
+    }
+
+    /* Hardware Buttons */
+    .hw-btn {
+      background: var(--bg-btn);
+      color: #c2c7d1;
+      border: 1px solid #353945;
+      border-radius: 2px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 600;
+      font-family: var(--font-ui);
+      cursor: pointer;
+      transition: all 0.1s ease;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .hw-btn:hover {
+      background: var(--bg-btn-hover);
+      color: #fff;
+      border-color: #4f5566;
+    }
+
+    .hw-btn.active {
+      background: #2b160e;
+      color: var(--accent-orange-bright);
+      border-color: var(--accent-orange);
+      box-shadow: inset 0 0 6px rgba(224, 90, 43, 0.35);
+    }
+
+    .hw-btn.active-cyan {
+      background: #072227;
+      color: var(--accent-cyan);
+      border-color: var(--accent-cyan);
+      box-shadow: inset 0 0 6px rgba(0, 210, 230, 0.3);
+    }
+
+    .hw-btn.sq {
+      width: 19px;
+      height: 19px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-orange-bright);
+      border-color: #6b2f19;
+      background: #1b100c;
+    }
+
+    .hw-btn.sq:hover {
+      background: #2d1810;
+      border-color: var(--accent-orange);
+    }
+
+    .hw-btn.sq.active {
+      background: var(--accent-orange);
+      color: #fff;
+      border-color: #ff9c6e;
+    }
+
+    .hw-btn.play-btn {
+      background: #11261a;
+      border-color: #27a85d;
+      color: #4ade80;
+      padding: 3px 10px;
+    }
+
+    .hw-btn.play-btn.playing {
+      background: #2e150c;
+      border-color: var(--accent-orange);
+      color: var(--accent-orange-bright);
+    }
+
+    .hw-select {
+      background: #0f1115;
+      color: var(--accent-orange-bright);
+      border: 1px solid #6b2f19;
+      border-radius: 2px;
+      padding: 1px 4px;
+      font-size: 10px;
+      font-family: var(--font-ui);
+      cursor: pointer;
+      outline: none;
+    }
+
+    .hw-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 72px;
+      height: 4px;
+      background: #2a2e38;
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .hw-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-orange);
+      border: 1px solid #ffd2b8;
+      cursor: pointer;
+    }
+
+    /* Main 5-Panel Grid */
+    .rack-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: minmax(320px, 52%) minmax(260px, 48%);
+      gap: 4px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-panel);
+      border-radius: 2px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .panel-bottom {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border-panel);
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .panel-label {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-left: auto;
+      letter-spacing: 0.04em;
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+      width: 100%;
+    }
+
+    .canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Readouts for Level Meter */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 2px 6px;
+      padding: 5px 8px 3px 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+
+    .readout-box {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .ro-val {
+      background: #060708;
+      border: 1px solid #262932;
+      padding: 1px 4px;
+      min-width: 38px;
+      text-align: right;
+      color: #e4e8f0;
+      font-size: 10px;
+      border-radius: 1px;
+    }
+
+    .ro-lbl {
+      color: #a1a8b5;
+      font-size: 9px;
+      align-self: center;
+      white-space: nowrap;
+    }
+
+    /* Readouts for Loudness Meter */
+    .lufs-readouts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) auto;
+      gap: 3px 5px;
+      padding: 5px 10px 3px 10px;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+
+    .lufs-cell {
+      background: #07080a;
+      border: 1px solid #262932;
+      text-align: center;
+      padding: 2px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 1px;
+    }
+
+    .lufs-il { color: #ef4444; border-color: #5c1919; }
+    .lufs-ml { color: var(--accent-cyan); border-color: #0e4a52; }
+    .lufs-sl { color: var(--accent-yellow); border-color: #574709; }
+
+    /* Horizontal bars for Bit Monitor & Vector Scope */
+    .hbar-container {
+      padding: 3px 8px 2px 8px;
+      flex-shrink: 0;
+    }
+
+    .hbar-title {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9px;
+      color: var(--text-dim);
+      margin-bottom: 1px;
+    }
+
+    .hbar-title .center-lbl {
+      color: #c8cdd6;
+      font-weight: 600;
+    }
+
+    .hbar-track {
+      height: 6px;
+      background: #08090c;
+      border: 1px solid #242832;
+      position: relative;
+      margin-bottom: 2px;
+      overflow: hidden;
+    }
+
+    .hbar-center-tick {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #fff;
+      transform: translateX(-50%);
+      z-index: 2;
+    }
+
+    .hbar-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: var(--accent-cyan);
+      transition: left 0.04s linear, width 0.04s linear;
+    }
+
+    /* Bottom Panel Body with Right Sidebar */
+    .bottom-body {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .bottom-sidebar {
+      width: 148px;
+      flex-shrink: 0;
+      background: #0f1115;
+      border-left: 1px solid var(--border-panel);
+      display: flex;
+      flex-direction: column;
+      padding: 6px;
+      gap: 6px;
+      justify-content: space-between;
+    }
+
+    .sidebar-section {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sidebar-title {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 600;
+      color: #b7beca;
+      margin-bottom: 2px;
+    }
+
+    .solo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    /* SPL HawkEye Logo Badge */
+    .hawkeye-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 4px 2px 4px;
+      border-top: 1px solid #1e2128;
+    }
+
+    .spl-box {
+      border: 1.5px solid #9da3ae;
+      border-radius: 5px;
+      padding: 1px 10px;
+      font-size: 16px;
+      font-weight: 300;
+      letter-spacing: 0.14em;
+      color: #e4e8f0;
+      margin-bottom: 3px;
+    }
+
+    .hawkeye-wordmark {
+      font-size: 17px;
+      font-weight: 300;
+      letter-spacing: 0.04em;
+      color: var(--accent-orange-bright);
+      line-height: 1;
+    }
+
+    .hawkeye-sub {
+      font-size: 9px;
+      color: #8f96a3;
+      letter-spacing: 0.08em;
+      margin-top: 2px;
+    }
+
+    /* Drag & Drop Overlay */
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 10, 14, 0.88);
+      border: 3px dashed var(--accent-orange);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--accent-orange-bright);
+      letter-spacing: 0.06em;
+    }
+
+    .drop-overlay.visible {
+      display: flex;
+    }
+
+    /* Toast Message Box */
+    .toast-box {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1a1d24;
+      border: 1px solid var(--accent-orange);
+      color: #f0f3f7;
+      padding: 6px 14px;
+      border-radius: 3px;
+      font-size: 11px;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast-box.show {
+      opacity: 1;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1100px) {
+      .app-shell {
+        height: auto;
+      }
+      .rack-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: 320px 320px 340px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .rack-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: 300px 300px 300px 300px 380px;
+      }
+      .bottom-body {
+        flex-direction: column;
+      }
+      .bottom-sidebar {
+        width: 100%;
+        border-left: none;
+        border-top: 1px solid var(--border-panel);
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="drop-overlay" id="dropOverlay">Drop Audio File to Analyze (MP3 / WAV / OGG / FLAC)</div>
+  <div class="toast-box" id="toastBox">Ready</div>
+
+  <div class="app-shell">
+    <!-- TOP TRANSPORT BAR -->
+    <header class="transport-bar">
+      <div class="transport-group">
+        <div class="brand-mini">
+          <span class="brand-dot"></span>
+          <span>HAWKEYE</span>
+        </div>
+        <button class="hw-btn active" id="srcSynthBtn" title="Built-in stereo groove generator">Demo Synth</button>
+        <button class="hw-btn" id="srcFileBtn" title="Load local audio file">Upload Audio</button>
+        <input type="file" id="audioFileInput" accept="audio/*" style="display:none" />
+        <button class="hw-btn" id="srcMicBtn" title="Use Microphone or Line-In">Mic / Line-In</button>
+        <button class="hw-btn play-btn" id="playPauseBtn">▶ Play</button>
+      </div>
+
+      <div class="transport-group">
+        <span style="font-size:10px;color:#8f96a3;">GAIN</span>
+        <input type="range" class="hw-slider" id="masterGain" min="0" max="1.5" step="0.01" value="1" />
+        <span class="status-pill" id="gainReadout">0.0 dB</span>
+        <button class="hw-btn sq" id="globalResetBtn" title="Reset All (R)">R</button>
+        <button class="hw-btn sq" id="globalFreezeBtn" title="Freeze All (F)">F</button>
+        <span class="status-pill" id="statusPill">READY · 48kHz</span>
+      </div>
+    </header>
+
+    <!-- 5-PANEL RACK GRID -->
+    <main class="rack-grid">
+      <!-- PANEL 1: LEVEL METER -->
+      <section class="panel" id="panelLevel">
+        <div class="panel-toolbar">
+          <button class="hw-btn sq" id="lvlReset">R</button>
+          <button class="hw-btn sq" id="lvlFreeze">F</button>
+          <select class="hw-select" id="lvlScale">
+            <option value="FS">FS</option>
+            <option value="K-12">K-12</option>
+            <option value="K-14">K-14</option>
+            <option value="K-20">K-20</option>
+          </select>
+          <button class="hw-btn active" id="lvlRms3">RMS +3dB</button>
+          <button class="hw-btn active" id="lvlShowL">L</button>
+          <button class="hw-btn active" id="lvlShowR">R</button>
+        </div>
+        <div class="readout-grid">
+          <div class="readout-box">
+            <span class="ro-val" id="roHoldL">-inf</span>
+            <span class="ro-val" id="roHoldR">-inf</span>
+          </div>
+          <div class="readout-box">
+            <span class="ro-val" id="roHoldM">-inf</span>
+            <span class="ro-val" id="roHoldS">-inf</span>
+          </div>
+          <span class="ro-lbl">dBTP Hold</span>
+
+          <div class="readout-box">
+            <span class="ro-val" id="roCurL">-inf</span>
+            <span class="ro-val" id="roCurR">-inf</span>
+          </div>
+          <div class="readout-box">
+            <span class="ro-val" id="roCurM">-inf</span>
+            <span class="ro-val" id="roCurS">-inf</span>
+          </div>
+          <span class="ro-lbl">dBTP</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="canvasLevel"></canvas>
+        </div>
+      </section>
+
+      <!-- PANEL 2: LOUDNESS METER -->
+      <section class="panel" id="panelLoudness">
+        <div class="panel-toolbar">
+          <button class="hw-btn sq" id="lufsReset">R</button>
+          <button class="hw-btn sq" id="lufsFreeze">F</button>
+          <button class="hw-btn" id="lufsTimeline">Timeline</button>
+          <select class="hw-select" id="lufsTarget">
+            <option value="-14">-14 LUFS</option>
+            <option value="-16">-16 LUFS</option>
+            <option value="-23" selected>-23 LUFS</option>
+            <option value="-9">-9 LUFS</option>
+          </select>
+          <span class="ro-lbl" style="margin-left:2px;">LU Target</span>
+        </div>
+        <div class="lufs-readouts">
+          <div class="lufs-cell lufs-il" id="roLuIL">0.0</div>
+          <div class="lufs-cell lufs-ml" id="roLuML">0.0</div>
+          <div class="lufs-cell lufs-sl" id="roLuSL">0.0</div>
+          <span class="ro-lbl">LU</span>
+
+          <div class="lufs-cell lufs-il" id="roLufsIL">-23.0</div>
+          <div class="lufs-cell lufs-ml" id="roLufsML">-23.0</div>
+          <div class="lufs-cell lufs-sl" id="roLufsSL">-23.0</div>
+          <span class="ro-lbl">LUFS</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="canvasLoudness"></canvas>
+        </div>
+      </section>
+
+      <!-- PANEL 3: BIT MONITOR -->
+      <section class="panel" id="panelBit">
+        <div class="panel-toolbar">
+          <button class="hw-btn sq" id="bitReset">R</button>
+          <button class="hw-btn sq" id="bitFreeze">F</button>
+          <button class="hw-btn active" id="bitPattern">Pattern</button>
+          <button class="hw-btn" id="bitDistrib">Distrib</button>
+          <button class="hw-btn" id="bitDepth">Depth</button>
+          <button class="hw-btn" id="bitInvert">Invert</button>
+        </div>
+        <div class="hbar-container">
+          <div class="hbar-title">
+            <span>-L</span>
+            <span class="center-lbl">DC Offset</span>
+            <span>+L</span>
+          </div>
+          <div class="hbar-track">
+            <div class="hbar-center-tick"></div>
+            <div class="hbar-fill" id="dcBarL" style="left:50%;width:0;background:var(--accent-red);"></div>
+          </div>
+          <div class="hbar-track">
+            <div class="hbar-center-tick"></div>
+            <div class="hbar-fill" id="dcBarR" style="left:50%;width:0;background:var(--accent-orange);"></div>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="canvasBit"></canvas>
+        </div>
+      </section>
+
+      <!-- PANEL 4: VECTOR SCOPE & CORRELATION -->
+      <section class="panel" id="panelScope">
+        <div class="panel-toolbar">
+          <button class="hw-btn sq" id="scopeReset">R</button>
+          <button class="hw-btn sq" id="scopeFreeze">F</button>
+          <button class="hw-btn active" id="scopeLin">Lin</button>
+          <button class="hw-btn" id="scopeLog">Log</button>
+          <span class="ro-lbl" style="margin-left:2px;">Fast</span>
+          <input type="range" class="hw-slider" id="scopeDecay" min="0.05" max="0.6" step="0.01" value="0.22" style="width:48px;" />
+          <button class="hw-btn" id="scopeHold">Hold</button>
+        </div>
+        <div class="hbar-container">
+          <div class="hbar-title">
+            <span>L</span>
+            <span class="center-lbl">Balance</span>
+            <span>R</span>
+          </div>
+          <div class="hbar-track" style="background:linear-gradient(90deg,#3d2d08,#14161a,#3d2d08);">
+            <div class="hbar-fill" id="balBar" style="left:50%;width:4px;background:var(--accent-yellow);transform:translateX(-50%);"></div>
+          </div>
+          <div class="hbar-title">
+            <span>-1</span>
+            <span class="center-lbl">Correlation</span>
+            <span>+1</span>
+          </div>
+          <div class="hbar-track" style="background:linear-gradient(90deg,#4a0f0f 0%,#3d2b0a 45%,#0b3b3d 65%,#006673 100%);">
+            <div class="hbar-fill" id="corrBar" style="left:50%;width:4px;background:#fff;transform:translateX(-50%);"></div>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="canvasScope"></canvas>
+        </div>
+      </section>
+
+      <!-- PANEL 5: BOTTOM SPECTRUM ANALYZER & SPECTROGRAM -->
+      <section class="panel panel-bottom" id="panelSpec">
+        <div class="panel-toolbar">
+          <button class="hw-btn sq" id="specReset">R</button>
+          <button class="hw-btn sq" id="specFreeze">F</button>
+          <button class="hw-btn active" id="specFFT">FFT</button>
+          <button class="hw-btn active" id="specGram">Spectrogram</button>
+          <button class="hw-btn" id="specPano">Pano/Phase</button>
+          <button class="hw-btn" id="specOctave">1/3 Octave</button>
+          <button class="hw-btn" id="specBar">Bar</button>
+          <button class="hw-btn" id="specHold">Hold</button>
+          <button class="hw-btn" id="specLSolo">L Solo</button>
+          <button class="hw-btn" id="specRSolo">R Solo</button>
+          <button class="hw-btn" id="specLin">Lin</button>
+          <button class="hw-btn active" id="specLog">Log</button>
+          <select class="hw-select" id="specColor">
+            <option value="BRY">BRY</option>
+            <option value="Thermal">Thermal</option>
+            <option value="Cyan">Cyan</option>
+          </select>
+        </div>
+        <div class="bottom-body">
+          <div class="canvas-wrap">
+            <canvas id="canvasSpec"></canvas>
+          </div>
+          <aside class="bottom-sidebar">
+            <div class="sidebar-section">
+              <div class="sidebar-title">Solo</div>
+              <div class="solo-grid">
+                <button class="hw-btn" id="soloLeft">Left</button>
+                <button class="hw-btn" id="soloRight">Right</button>
+                <button class="hw-btn" id="soloMid">Mid</button>
+                <button class="hw-btn" id="soloSide">Side</button>
+              </div>
+            </div>
+
+            <div class="sidebar-section">
+              <div class="sidebar-title">HR Audio Check</div>
+              <button class="hw-btn" id="hrBandpass">Bandpass</button>
+              <button class="hw-btn" id="hrTranspose">Transpose</button>
+              <button class="hw-btn active" id="hrMonitor">Monitor</button>
+            </div>
+
+            <div class="hawkeye-badge">
+              <div class="spl-box">spl</div>
+              <div class="hawkeye-wordmark">HawkEye</div>
+              <div class="hawkeye-sub">Audio Analyzer</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. UTILITY FUNCTIONS & STATE
+      // ============================================================
+      const $ = (id) => document.getElementById(id);
+
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const linToDb = (v) => (v > 1e-6 ? 20 * Math.log10(v) : -96);
+      const dbToNorm = (db, minDb = -42, maxDb = 3) => clamp((db - minDb) / (maxDb - minDb), 0, 1);
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = $('toastBox');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      const state = {
+        source: 'synth', // 'synth' | 'file' | 'mic'
+        isPlaying: false,
+        globalFreeze: false,
+        masterGain: 1,
+
+        // Level meter
+        lvlFreeze: false,
+        lvlScale: 'FS',
+        lvlRms3: true,
+        lvlShowL: true,
+        lvlShowR: true,
+
+        // Loudness meter
+        lufsFreeze: false,
+        lufsTimeline: false,
+        lufsTarget: -23,
+
+        // Bit monitor
+        bitFreeze: false,
+        bitMode: 'pattern', // pattern | distrib | depth | invert
+
+        // Vector scope
+        scopeFreeze: false,
+        scopeLog: false,
+        scopeDecay: 0.22,
+        scopeHold: false,
+
+        // Spectrum
+        specFreeze: false,
+        specFFT: true,
+        specGram: true,
+        specPano: false,
+        specOctave: false,
+        specBar: false,
+        specHold: false,
+        specLSolo: false,
+        specRSolo: false,
+        specLog: true,
+        specColor: 'BRY',
+
+        // Sidebar Matrix & HR Check
+        soloMode: 'none', // none | L | R | M | S
+        hrBandpass: false,
+        hrTranspose: false,
+        hrMonitor: true,
+      };
+
+      // Analysis metrics storage
+      const metrics = {
+        peakL: -96, peakR: -96, peakM: -96, peakS: -96,
+        rmsL: -96, rmsR: -96, rmsM: -96, rmsS: -96,
+        holdL: -96, holdR: -96, holdM: -96, holdS: -96,
+        dcL: 0, dcR: 0,
+        balance: 0,
+        correlation: 0,
+        histogram: new Float32Array(60),
+        lufsHist: new Float32Array(60),
+        lufsTimelineData: new Float32Array(120).fill(-42),
+        lufsTimelineIdx: 0,
+        shortTermBuf: [],
+        momentaryBuf: [],
+        integratedEnergy: 0,
+        integratedCount: 0,
+        ml: -42, sl: -42, il: -23,
+        lra: 1.4,
+        bitMatrix: [],
+        bitMaxL: 0,
+        bitMaxR: 0,
+        fftHold: null,
+      };
+
+      // Pre-populate bit matrix rows
+      for (let i = 0; i < 64; i++) {
+        metrics.bitMatrix.push(Math.random() > 0.5 ? 1 : 0);
+      }
+
+      // ============================================================
+      // 2. WEB AUDIO ENGINE (Real M/S Routing + Synth + File + Mic)
+      // ============================================================
+      let audioCtx = null;
+      let inputBus = null;
+      let hrFilter = null;
+      let gainNode = null;
+      let splitter = null;
+      let analyserL = null;
+      let analyserR = null;
+      let analyserMix = null;
+      let monitorGain = null;
+
+      // M/S routing nodes
+      let msSplit = null;
+      let msGainL2L = null, msGainR2L = null, msGainL2R = null, msGainR2R = null;
+      let msMerge = null;
+
+      let timeBufL = null;
+      let timeBufR = null;
+      let freqBufL = null;
+      let freqBufR = null;
+      let freqBufMix = null;
+
+      // Synth state
+      let synthTimer = null;
+      let synthStep = 0;
+
+      // File / Mic sources
+      let mediaEl = null;
+      let mediaElSource = null;
+      let micStream = null;
+      let micSource = null;
+
+      function ensureAudioContext() {
+        if (audioCtx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+
+        inputBus = audioCtx.createGain();
+        gainNode = audioCtx.createGain();
+        gainNode.gain.value = state.masterGain;
+
+        hrFilter = audioCtx.createBiquadFilter();
+        hrFilter.type = 'allpass';
+        hrFilter.frequency.value = 1200;
+
+        splitter = audioCtx.createChannelSplitter(2);
+        analyserL = audioCtx.createAnalyser();
+        analyserR = audioCtx.createAnalyser();
+        analyserMix = audioCtx.createAnalyser();
+
+        analyserL.fftSize = 2048;
+        analyserR.fftSize = 2048;
+        analyserMix.fftSize = 4096;
+        analyserL.smoothingTimeConstant = 0.65;
+        analyserR.smoothingTimeConstant = 0.65;
+        analyserMix.smoothingTimeConstant = 0.72;
+
+        // M/S output matrix for real monitoring solo (Left, Right, Mid, Side)
+        msSplit = audioCtx.createChannelSplitter(2);
+        msMerge = audioCtx.createChannelMerger(2);
+        msGainL2L = audioCtx.createGain();
+        msGainR2L = audioCtx.createGain();
+        msGainL2R = audioCtx.createGain();
+        msGainR2R = audioCtx.createGain();
+        monitorGain = audioCtx.createGain();
+        monitorGain.gain.value = state.hrMonitor ? 1 : 0;
+
+        inputBus.connect(gainNode);
+        gainNode.connect(hrFilter);
+        hrFilter.connect(analyserMix);
+        hrFilter.connect(splitter);
+        splitter.connect(analyserL, 0);
+        splitter.connect(analyserR, 1);
+
+        hrFilter.connect(msSplit);
+        msSplit.connect(msGainL2L, 0);
+        msSplit.connect(msGainL2R, 0);
+        msSplit.connect(msGainR2L, 1);
+        msSplit.connect(msGainR2R, 1);
+        msGainL2L.connect(msMerge, 0, 0);
+        msGainR2L.connect(msMerge, 0, 0);
+        msGainL2R.connect(msMerge, 0, 1);
+        msGainR2R.connect(msMerge, 0, 1);
+        msMerge.connect(monitorGain);
+        monitorGain.connect(audioCtx.destination);
+
+        timeBufL = new Float32Array(analyserL.fftSize);
+        timeBufR = new Float32Array(analyserR.fftSize);
+        freqBufL = new Float32Array(analyserL.frequencyBinCount);
+        freqBufR = new Float32Array(analyserR.frequencyBinCount);
+        freqBufMix = new Float32Array(analyserMix.frequencyBinCount);
+        metrics.fftHold = new Float32Array(analyserMix.frequencyBinCount).fill(-100);
+
+        applySoloMatrix();
+        $('statusPill').textContent = `ACTIVE · ${(audioCtx.sampleRate / 1000).toFixed(1)}kHz`;
+      }
+
+      function applySoloMatrix() {
+        if (!msGainL2L) return;
+        const m = state.soloMode;
+        if (m === 'none') {
+          msGainL2L.gain.value = 1; msGainR2L.gain.value = 0;
+          msGainL2R.gain.value = 0; msGainR2R.gain.value = 1;
+        } else if (m === 'L') {
+          msGainL2L.gain.value = 1; msGainR2L.gain.value = 0;
+          msGainL2R.gain.value = 1; msGainR2R.gain.value = 0;
+        } else if (m === 'R') {
+          msGainL2L.gain.value = 0; msGainR2L.gain.value = 1;
+          msGainL2R.gain.value = 0; msGainR2R.gain.value = 1;
+        } else if (m === 'M') {
+          msGainL2L.gain.value = 0.5; msGainR2L.gain.value = 0.5;
+          msGainL2R.gain.value = 0.5; msGainR2R.gain.value = 0.5;
+        } else if (m === 'S') {
+          msGainL2L.gain.value = 0.5; msGainR2L.gain.value = -0.5;
+          msGainL2R.gain.value = -0.5; msGainR2R.gain.value = 0.5;
+        }
+      }
+
+      function applyHRFilter() {
+        if (!hrFilter) return;
+        if (state.hrBandpass) {
+          hrFilter.type = 'bandpass';
+          hrFilter.frequency.value = state.hrTranspose ? 3200 : 1200;
+          hrFilter.Q.value = 1.4;
+        } else if (state.hrTranspose) {
+          hrFilter.type = 'highpass';
+          hrFilter.frequency.value = 4000;
+          hrFilter.Q.value = 0.7;
+        } else {
+          hrFilter.type = 'allpass';
+        }
+      }
+
+      // Built-in Stereo Demo Synth (Kick, Bass, Stereo Chords, Hi-hats)
+      function triggerSynthStep() {
+        if (!audioCtx || !state.isPlaying || state.source !== 'synth') return;
+        const now = audioCtx.currentTime;
+        const step = synthStep % 16;
+
+        // 1. Kick drum (4-on-the-floor)
+        if (step % 4 === 0) {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+          g.gain.setValueAtTime(0.75, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.connect(g).connect(inputBus);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        }
+
+        // 2. Stereo Hi-hat
+        if (step % 2 === 1) {
+          const bufLen = Math.floor(audioCtx.sampleRate * 0.05);
+          const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buf;
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 7200;
+          const g = audioCtx.createGain();
+          g.gain.setValueAtTime(0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+          const pan = audioCtx.createStereoPanner();
+          pan.pan.value = step % 4 === 1 ? -0.45 : 0.45;
+          noise.connect(hp).connect(g).connect(pan).connect(inputBus);
+          noise.start(now);
+        }
+
+        // 3. Bassline
+        const bassNotes = [55, 55, 65.41, 55, 73.42, 65.41, 49, 55];
+        if (step % 2 === 0) {
+          const osc = audioCtx.createOscillator();
+          const lp = audioCtx.createBiquadFilter();
+          const g = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.value = bassNotes[(step / 2) % bassNotes.length] * (state.hrTranspose ? 2 : 1);
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(480, now);
+          lp.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+          g.gain.setValueAtTime(0.24, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(lp).connect(g).connect(inputBus);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        }
+
+        // 4. Wide stereo pad / chord pluck
+        if (step % 4 === 0) {
+          const chord = step < 8 ? [220, 261.63, 329.63] : [196, 246.94, 293.66];
+          chord.forEach((f, idx) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            const pan = audioCtx.createStereoPanner();
+            osc.type = idx === 1 ? 'triangle' : 'sawtooth';
+            osc.frequency.value = f * (state.hrTranspose ? 2 : 1);
+            pan.pan.value = idx === 0 ? -0.75 : idx === 2 ? 0.75 : 0;
+            const lp = audioCtx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 1800 + Math.sin(now) * 600;
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.08, now + 0.04);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+            osc.connect(lp).connect(g).connect(pan).connect(inputBus);
+            osc.start(now);
+            osc.stop(now + 0.48);
+          });
+        }
+
+        synthStep++;
+      }
+
+      function stopAllSources() {
+        if (synthTimer) { clearInterval(synthTimer); synthTimer = null; }
+        if (mediaEl) { mediaEl.pause(); }
+        if (micStream) {
+          micStream.getTracks().forEach((t) => t.stop());
+          micStream = null;
+        }
+        state.isPlaying = false;
+        $('playPauseBtn').textContent = '▶ Play';
+        $('playPauseBtn').classList.remove('playing');
+      }
+
+      async function togglePlay() {
+        ensureAudioContext();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+        if (state.isPlaying) {
+          if (state.source === 'synth' && synthTimer) {
+            clearInterval(synthTimer);
+            synthTimer = null;
+          } else if (state.source === 'file' && mediaEl) {
+            mediaEl.pause();
+          } else if (state.source === 'mic') {
+            stopAllSources();
+            return;
+          }
+          state.isPlaying = false;
+          $('playPauseBtn').textContent = '▶ Play';
+          $('playPauseBtn').classList.remove('playing');
+          return;
+        }
+
+        if (state.source === 'synth') {
+          state.isPlaying = true;
+          triggerSynthStep();
+          synthTimer = setInterval(triggerSynthStep, 125); // 120 BPM 16th notes
+          $('playPauseBtn').textContent = '⏸ Pause';
+          $('playPauseBtn').classList.add('playing');
+        } else if (state.source === 'file') {
+          if (!mediaEl || !mediaEl.src) {
+            showToast('Please upload an audio file first.');
+            $('audioFileInput').click();
+            return;
+          }
+          await mediaEl.play();
+          state.isPlaying = true;
+          $('playPauseBtn').textContent = '⏸ Pause';
+          $('playPauseBtn').classList.add('playing');
+        } else if (state.source === 'mic') {
+          try {
+            micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            micSource = audioCtx.createMediaStreamSource(micStream);
+            micSource.connect(inputBus);
+            state.isPlaying = true;
+            $('playPauseBtn').textContent = '⏹ Stop Mic';
+            $('playPauseBtn').classList.add('playing');
+            showToast('Microphone / Line-In active');
+          } catch (err) {
+            showToast('Microphone permission denied or unavailable.');
+          }
+        }
+      }
+
+      function loadAudioFile(file) {
+        if (!file) return;
+        ensureAudioContext();
+        stopAllSources();
+        setSourceBtn('file');
+        if (!mediaEl) {
+          mediaEl = new Audio();
+          mediaEl.crossOrigin = 'anonymous';
+          mediaEl.loop = true;
+          mediaElSource = audioCtx.createMediaElementSource(mediaEl);
+          mediaElSource.connect(inputBus);
+        }
+        mediaEl.src = URL.createObjectURL(file);
+        showToast(`Loaded: ${file.name}`);
+        togglePlay();
+      }
+
+      function setSourceBtn(src) {
+        state.source = src;
+        $('srcSynthBtn').classList.toggle('active', src === 'synth');
+        $('srcFileBtn').classList.toggle('active', src === 'file');
+        $('srcMicBtn').classList.toggle('active', src === 'mic');
+      }
+
+      function resetAllMetrics() {
+        metrics.holdL = metrics.holdR = metrics.holdM = metrics.holdS = -96;
+        metrics.histogram.fill(0);
+        metrics.lufsHist.fill(0);
+        metrics.lufsTimelineData.fill(-42);
+        metrics.integratedEnergy = 0;
+        metrics.integratedCount = 0;
+        metrics.shortTermBuf = [];
+        metrics.momentaryBuf = [];
+        metrics.bitMaxL = 0;
+        metrics.bitMaxR = 0;
+        if (metrics.fftHold) metrics.fftHold.fill(-100);
+        showToast('Meters Reset');
+      }
+
+      // ============================================================
+      // 3. CANVAS SETUP & RESIZING
+      // ============================================================
+      const canvases = {
+        level: $('canvasLevel'),
+        loudness: $('canvasLoudness'),
+        bit: $('canvasBit'),
+        scope: $('canvasScope'),
+        spec: $('canvasSpec'),
+      };
+      const ctxs = {};
+      const offscreenSpec = document.createElement('canvas');
+      const offscreenSpecCtx = offscreenSpec.getContext('2d');
+
+      function resizeAllCanvases() {
+        const dpr = window.devicePixelRatio || 1;
+        Object.keys(canvases).forEach((k) => {
+          const c = canvases[k];
+          const rect = c.parentElement.getBoundingClientRect();
+          c.width = Math.max(100, Math.floor(rect.width * dpr));
+          c.height = Math.max(100, Math.floor(rect.height * dpr));
+          const ctx = c.getContext('2d');
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctxs[k] = ctx;
+        });
+
+        // Match offscreen spectrogram buffer
+        const sRect = canvases.spec.parentElement.getBoundingClientRect();
+        offscreenSpec.width = Math.max(100, Math.floor(sRect.width));
+        offscreenSpec.height = Math.max(100, Math.floor(sRect.height));
+        offscreenSpecCtx.fillStyle = '#07080b';
+        offscreenSpecCtx.fillRect(0, 0, offscreenSpec.width, offscreenSpec.height);
+      }
+      window.addEventListener('resize', resizeAllCanvases);
+
+      // ============================================================
+      // 4. SIGNAL ANALYSIS PER FRAME
+      // ============================================================
+      function updateMetrics() {
+        if (!analyserL || !state.isPlaying) {
+          // Gentle decay when paused
+          metrics.peakL = Math.max(-96, metrics.peakL - 0.8);
+          metrics.peakR = Math.max(-96, metrics.peakR - 0.8);
+          metrics.peakM = Math.max(-96, metrics.peakM - 0.8);
+          metrics.peakS = Math.max(-96, metrics.peakS - 0.8);
+          metrics.rmsL = Math.max(-96, metrics.rmsL - 0.6);
+          metrics.rmsR = Math.max(-96, metrics.rmsR - 0.6);
+          metrics.rmsM = Math.max(-96, metrics.rmsM - 0.6);
+          metrics.rmsS = Math.max(-96, metrics.rmsS - 0.6);
+          return;
+        }
+
+        analyserL.getFloatTimeDomainData(timeBufL);
+        analyserR.getFloatTimeDomainData(timeBufR);
+        analyserL.getFloatFrequencyData(freqBufL);
+        analyserR.getFloatFrequencyData(freqBufR);
+        analyserMix.getFloatFrequencyData(freqBufMix);
+
+        let sumL2 = 0, sumR2 = 0, sumM2 = 0, sumS2 = 0;
+        let pkL = 0, pkR = 0, pkM = 0, pkS = 0;
+        let sumL = 0, sumR = 0, sumLR = 0;
+        let maxAbs = 0;
+
+        const len = timeBufL.length;
+        for (let i = 0; i < len; i++) {
+          const l = timeBufL[i];
+          const r = timeBufR[i];
+          const m = (l + r) * 0.5;
+          const s = (l - r) * 0.5;
+          sumL += l; sumR += r;
+          sumL2 += l * l; sumR2 += r * r;
+          sumM2 += m * m; sumS2 += s * s;
+          sumLR += l * r;
+          const al = Math.abs(l), ar = Math.abs(r);
+          if (al > pkL) pkL = al;
+          if (ar > pkR) pkR = ar;
+          if (Math.abs(m) > pkM) pkM = Math.abs(m);
+          if (Math.abs(s) > pkS) pkS = Math.abs(s);
+          if (al > maxAbs) maxAbs = al;
+        }
+
+        const rmsBoost = state.lvlRms3 ? 3 : 0;
+        metrics.peakL = linToDb(pkL);
+        metrics.peakR = linToDb(pkR);
+        metrics.peakM = linToDb(pkM);
+        metrics.peakS = linToDb(pkS);
+
+        metrics.rmsL = linToDb(Math.sqrt(sumL2 / len)) + rmsBoost;
+        metrics.rmsR = linToDb(Math.sqrt(sumR2 / len)) + rmsBoost;
+        metrics.rmsM = linToDb(Math.sqrt(sumM2 / len)) + rmsBoost;
+        metrics.rmsS = linToDb(Math.sqrt(sumS2 / len)) + rmsBoost;
+
+        if (!state.lvlFreeze && !state.globalFreeze) {
+          metrics.holdL = Math.max(metrics.holdL, metrics.peakL);
+          metrics.holdR = Math.max(metrics.holdR, metrics.peakR);
+          metrics.holdM = Math.max(metrics.holdM, metrics.peakM);
+          metrics.holdS = Math.max(metrics.holdS, metrics.peakS);
+
+          // Histogram accumulation
+          const bin = Math.floor(dbToNorm(metrics.rmsM) * (metrics.histogram.length - 1));
+          metrics.histogram[bin] = Math.min(1, metrics.histogram[bin] + 0.035);
+          for (let i = 0; i < metrics.histogram.length; i++) metrics.histogram[i] *= 0.996;
+        }
+
+        // DC Offset
+        metrics.dcL = sumL / len;
+        metrics.dcR = sumR / len;
+
+        // Balance & Correlation
+        const denom = Math.sqrt(sumL2 * sumR2);
+        metrics.correlation = denom > 1e-6 ? clamp(sumLR / denom, -1, 1) : 0;
+        const totE = sumL2 + sumR2;
+        metrics.balance = totE > 1e-6 ? clamp((sumR2 - sumL2) / totE, -1, 1) : 0;
+
+        // Loudness approximation (LUFS)
+        const instEnergy = (sumL2 + sumR2) / len;
+        metrics.momentaryBuf.push(instEnergy);
+        if (metrics.momentaryBuf.length > 24) metrics.momentaryBuf.shift();
+        metrics.shortTermBuf.push(instEnergy);
+        if (metrics.shortTermBuf.length > 180) metrics.shortTermBuf.shift();
+
+        const avgM = metrics.momentaryBuf.reduce((a, b) => a + b, 0) / Math.max(1, metrics.momentaryBuf.length);
+        const avgS = metrics.shortTermBuf.reduce((a, b) => a + b, 0) / Math.max(1, metrics.shortTermBuf.length);
+        metrics.ml = -0.691 + 10 * Math.log10(Math.max(1e-7, avgM));
+        metrics.sl = -0.691 + 10 * Math.log10(Math.max(1e-7, avgS));
+
+        if (!state.lufsFreeze && !state.globalFreeze && instEnergy > 1e-6) {
+          metrics.integratedEnergy += instEnergy;
+          metrics.integratedCount++;
+          metrics.il = -0.691 + 10 * Math.log10(Math.max(1e-7, metrics.integratedEnergy / metrics.integratedCount));
+          metrics.lra = clamp(Math.abs(metrics.ml - metrics.sl) * 1.4 + 1.2, 0.2, 18);
+
+          const lBin = Math.floor(dbToNorm(metrics.ml, -42, 0) * (metrics.lufsHist.length - 1));
+          metrics.lufsHist[lBin] = Math.min(1, metrics.lufsHist[lBin] + 0.04);
+          for (let i = 0; i < metrics.lufsHist.length; i++) metrics.lufsHist[i] *= 0.994;
+
+          metrics.lufsTimelineData[metrics.lufsTimelineIdx] = metrics.ml;
+          metrics.lufsTimelineIdx = (metrics.lufsTimelineIdx + 1) % metrics.lufsTimelineData.length;
+        }
+
+        // Bit activity simulation from real signal amplitude
+        const activeBitsL = Math.min(54, Math.max(8, Math.floor(dbToNorm(metrics.peakL, -72, 0) * 52)));
+        const activeBitsR = Math.min(54, Math.max(8, Math.floor(dbToNorm(metrics.peakR, -72, 0) * 52)));
+        metrics.bitMaxL = activeBitsL;
+        metrics.bitMaxR = activeBitsR;
+        if (!state.bitFreeze && !state.globalFreeze) {
+          for (let i = 0; i < 64; i++) {
+            metrics.bitMatrix[i] = Math.random() < (maxAbs * 0.9 + 0.1) ? 1 : 0;
+          }
+        }
+
+        // FFT Hold
+        if (state.specHold && metrics.fftHold && !state.specFreeze && !state.globalFreeze) {
+          for (let i = 0; i < freqBufMix.length; i++) {
+            metrics.fftHold[i] = Math.max(metrics.fftHold[i], freqBufMix[i]);
+          }
+        }
+      }
+
+      // ============================================================
+      // 5. DRAW PANEL 1: LEVEL METER
+      // ============================================================
+      function drawLevelPanel() {
+        const ctx = ctxs.level;
+        const w = canvases.level.clientWidth;
+        const h = canvases.level.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        // Update readouts
+        const fmt = (v) => (v <= -90 ? '-inf' : v.toFixed(1));
+        $('roHoldL').textContent = fmt(metrics.holdL);
+        $('roHoldR').textContent = fmt(metrics.holdR);
+        $('roHoldM').textContent = fmt(metrics.holdM);
+        $('roHoldS').textContent = fmt(metrics.holdS);
+        $('roCurL').textContent = fmt(metrics.peakL);
+        $('roCurR').textContent = fmt(metrics.peakR);
+        $('roCurM').textContent = fmt(metrics.peakM);
+        $('roCurS').textContent = fmt(metrics.peakS);
+
+        const padTop = 10, padBot = 20;
+        const meterH = h - padTop - padBot;
+
+        // Horizontal dB scale ticks
+        const ticks = [3, 0, -3, -6, -9, -12, -18, -24, -30, -36, -42];
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'center';
+        ticks.forEach((db) => {
+          const y = padTop + (1 - dbToNorm(db)) * meterH;
+          ctx.strokeStyle = db === 0 ? '#5c2818' : '#1b1e26';
+          ctx.beginPath();
+          ctx.moveTo(8, y);
+          ctx.lineTo(w - 8, y);
+          ctx.stroke();
+          ctx.fillStyle = db >= 0 ? '#d9483b' : '#7b8291';
+          ctx.fillText(db > 0 ? `+${db}` : `${db}`, w * 0.38, y + 3);
+        });
+
+        const bars = [
+          { lbl: 'L', pk: metrics.peakL, rms: metrics.rmsL, hold: metrics.holdL, x: w * 0.08, show: state.lvlShowL },
+          { lbl: 'R', pk: metrics.peakR, rms: metrics.rmsR, hold: metrics.holdR, x: w * 0.22, show: state.lvlShowR },
+          { lbl: 'Mid', pk: metrics.peakM, rms: metrics.rmsM, hold: metrics.holdM, x: w * 0.48, show: true },
+          { lbl: 'Side', pk: metrics.peakS, rms: metrics.rmsS, hold: metrics.holdS, x: w * 0.62, show: true },
+        ];
+
+        const barW = Math.max(8, Math.min(18, w * 0.075));
+        bars.forEach((b) => {
+          if (!b.show) return;
+          // Track background
+          ctx.fillStyle = '#07080a';
+          ctx.fillRect(b.x, padTop, barW, meterH);
+
+          const drawSegBar = (db, offsetX, width) => {
+            const norm = dbToNorm(db);
+            const activeH = norm * meterH;
+            const segH = 3, gap = 1;
+            const yEnd = padTop + meterH - activeH;
+            for (let y = padTop + meterH - segH; y >= yEnd; y -= segH + gap) {
+              const frac = 1 - (y - padTop) / meterH;
+              if (frac > 0.91) ctx.fillStyle = '#d92626';
+              else if (frac > 0.80) ctx.fillStyle = '#ffcc00';
+              else ctx.fillStyle = '#00d2e6';
+              ctx.fillRect(b.x + offsetX, y, width, segH);
+            }
+          };
+
+          drawSegBar(b.rms, 0, barW * 0.55);
+          drawSegBar(b.pk, barW * 0.6, barW * 0.4);
+
+          // Hold tick
+          const holdY = padTop + (1 - dbToNorm(b.hold)) * meterH;
+          ctx.fillStyle = b.hold >= 0 ? '#ff3333' : '#00f2ff';
+          ctx.fillRect(b.x, holdY, barW, 2);
+
+          // Label
+          ctx.fillStyle = '#a4abb8';
+          ctx.font = '10px sans-serif';
+          ctx.fillText(b.lbl, b.x + barW / 2, h - 6);
+        });
+
+        // Right-side Histogram Curve
+        const histX = w * 0.78;
+        const histW = w * 0.18;
+        ctx.fillStyle = '#8b92a1';
+        ctx.font = '9px sans-serif';
+        ctx.fillText('Histogram', histX + histW / 2, h - 6);
+
+        ctx.beginPath();
+        ctx.moveTo(histX, padTop + meterH);
+        for (let i = 0; i < metrics.histogram.length; i++) {
+          const y = padTop + meterH - (i / (metrics.histogram.length - 1)) * meterH;
+          const x = histX + metrics.histogram[i] * histW;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(histX, padTop);
+        ctx.strokeStyle = '#ff6b35';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 107, 53, 0.15)';
+        ctx.fill();
+      }
+
+      // ============================================================
+      // 6. DRAW PANEL 2: LOUDNESS METER (LUFS / LRA)
+      // ============================================================
+      function drawLoudnessPanel() {
+        const ctx = ctxs.loudness;
+        const w = canvases.loudness.clientWidth;
+        const h = canvases.loudness.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        const target = state.lufsTarget;
+        $('roLuIL').textContent = (metrics.il - target).toFixed(1);
+        $('roLuML').textContent = (metrics.ml - target).toFixed(1);
+        $('roLuSL').textContent = (metrics.sl - target).toFixed(1);
+        $('roLufsIL').textContent = metrics.il.toFixed(1);
+        $('roLufsML').textContent = metrics.ml.toFixed(1);
+        $('roLufsSL').textContent = metrics.sl.toFixed(1);
+
+        const padTop = 14, padBot = 20;
+        const meterH = h - padTop - padBot;
+
+        if (state.lufsTimeline) {
+          // Scrolling Timeline view
+          ctx.strokeStyle = '#1e222b';
+          for (let i = 0; i <= 6; i++) {
+            const y = padTop + (i / 6) * meterH;
+            ctx.beginPath(); ctx.moveTo(10, y); ctx.lineTo(w - 10, y); ctx.stroke();
+          }
+          ctx.beginPath();
+          for (let i = 0; i < metrics.lufsTimelineData.length; i++) {
+            const idx = (metrics.lufsTimelineIdx + i) % metrics.lufsTimelineData.length;
+            const x = 10 + (i / (metrics.lufsTimelineData.length - 1)) * (w - 20);
+            const y = padTop + (1 - dbToNorm(metrics.lufsTimelineData[idx], -42, 0)) * meterH;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = '#00d2e6';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#e05a2b';
+          const ty = padTop + (1 - dbToNorm(target, -42, 0)) * meterH;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(10, ty); ctx.lineTo(w - 10, ty); ctx.stroke();
+          ctx.setLineDash([]);
+          return;
+        }
+
+        // Scale ticks
+        const ticks = [0, -3, -6, -9, -12, -18, -24, -30, -36, -42];
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'right';
+        ticks.forEach((db) => {
+          const y = padTop + (1 - dbToNorm(db, -42, 0)) * meterH;
+          ctx.strokeStyle = '#1a1d24';
+          ctx.beginPath(); ctx.moveTo(26, y); ctx.lineTo(w - 10, y); ctx.stroke();
+          ctx.fillStyle = '#7b8291';
+          ctx.fillText(db, 22, y + 3);
+        });
+
+        const cols = [
+          { top: 'PLR', bot: 'IL', val: metrics.il, color: '#d92626', x: w * 0.16 },
+          { top: 'PMR', bot: 'ML', val: metrics.ml, color: '#00d2e6', x: w * 0.36 },
+          { top: 'PSR', bot: 'SL', val: metrics.sl, color: '#ffcc00', x: w * 0.56 },
+        ];
+        const colW = Math.max(16, w * 0.12);
+        ctx.textAlign = 'center';
+
+        cols.forEach((c) => {
+          const norm = dbToNorm(c.val, -42, 0);
+          const barH = norm * meterH;
+          const grad = ctx.createLinearGradient(0, padTop + meterH, 0, padTop);
+          grad.addColorStop(0, '#0a0b0e');
+          grad.addColorStop(1, c.color);
+          ctx.fillStyle = grad;
+          ctx.fillRect(c.x, padTop + meterH - barH, colW, barH);
+
+          // Target line
+          const ty = padTop + (1 - dbToNorm(target, -42, 0)) * meterH;
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(c.x - 3, ty, colW + 6, 2);
+
+          ctx.fillStyle = c.color;
+          ctx.font = 'bold 9px sans-serif';
+          ctx.fillText(c.top, c.x + colW / 2, padTop - 4);
+          ctx.fillText(c.bot, c.x + colW / 2, h - 6);
+        });
+
+        // LRA & Side Histogram
+        const hx = w * 0.78;
+        const hw = w * 0.16;
+        ctx.fillStyle = '#ffcc00';
+        ctx.font = '10px monospace';
+        ctx.fillText(`${metrics.lra.toFixed(1)}`, hx + hw / 2, padTop + meterH * 0.35);
+        ctx.fillStyle = '#a4abb8';
+        ctx.font = '9px sans-serif';
+        ctx.fillText('LRA', hx + hw / 2, padTop + meterH * 0.42);
+        ctx.fillText('Histogram', hx + hw / 2, h - 6);
+
+        ctx.beginPath();
+        ctx.moveTo(hx, padTop + meterH);
+        for (let i = 0; i < metrics.lufsHist.length; i++) {
+          const y = padTop + meterH - (i / (metrics.lufsHist.length - 1)) * meterH;
+          ctx.lineTo(hx + metrics.lufsHist[i] * hw, y);
+        }
+        ctx.lineTo(hx, padTop);
+        ctx.strokeStyle = '#ffcc00';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // ============================================================
+      // 7. DRAW PANEL 3: BIT MONITOR
+      // ============================================================
+      function drawBitPanel() {
+        const ctx = ctxs.bit;
+        const w = canvases.bit.clientWidth;
+        const h = canvases.bit.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        // Update DC Offset HTML bars
+        const dcPctL = clamp(metrics.dcL * 400, -48, 48);
+        const dcPctR = clamp(metrics.dcR * 400, -48, 48);
+        const dL = $('dcBarL');
+        const dR = $('dcBarR');
+        dL.style.left = dcPctL >= 0 ? '50%' : `${50 + dcPctL}%`;
+        dL.style.width = `${Math.abs(dcPctL)}%`;
+        dR.style.left = dcPctR >= 0 ? '50%' : `${50 + dcPctR}%`;
+        dR.style.width = `${Math.abs(dcPctR)}%`;
+
+        const padTop = 8, padBot = 18;
+        const meterH = h - padTop - padBot;
+        const midX = w / 2;
+        const colW = Math.min(28, w * 0.11);
+        const colLX = midX - colW - 16;
+        const colRX = midX + 16;
+
+        // Scrolling binary matrix background (top section active bits)
+        const bitRows = 64;
+        const rowH = meterH / bitRows;
+        const activeTop = Math.min(metrics.bitMaxL, 28);
+
+        for (let r = 0; r < bitRows; r++) {
+          const y = padTop + r * rowH;
+          const isActiveL = r < metrics.bitMaxL && r > 4;
+          const isActiveR = r < metrics.bitMaxR && r > 4;
+
+          // Pattern / Matrix dots on left & right of bit columns
+          if (state.bitMode === 'pattern' && r < activeTop) {
+            ctx.fillStyle = r % 2 === 0 ? 'rgba(220,230,245,0.28)' : 'rgba(0,210,230,0.2)';
+            for (let x = 4; x < colLX - 4; x += 6) {
+              if (metrics.bitMatrix[(r + x) % 64]) ctx.fillRect(x, y, 3, Math.max(1, rowH - 1));
+            }
+            for (let x = colRX + colW + 4; x < w - 4; x += 6) {
+              if (metrics.bitMatrix[(r + x + 11) % 64]) ctx.fillRect(x, y, 3, Math.max(1, rowH - 1));
+            }
+          }
+
+          // Center L & R bit bars
+          ctx.fillStyle = isActiveL ? (state.bitMode === 'invert' ? '#ff7b3a' : '#00d2e6') : '#1c2028';
+          ctx.fillRect(colLX, y, colW, Math.max(1, rowH - 0.8));
+
+          ctx.fillStyle = isActiveR ? (state.bitMode === 'invert' ? '#ff7b3a' : '#00d2e6') : '#1c2028';
+          ctx.fillRect(colRX, y, colW, Math.max(1, rowH - 0.8));
+        }
+
+        // Bit Depth Labels
+        ctx.fillStyle = '#d4d8e0';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'center';
+        [64, 48, 32, 16, 1].forEach((b) => {
+          const y = padTop + ((64 - b) / 63) * meterH;
+          ctx.fillText(b, midX, y + 3);
+        });
+        ctx.fillText('L', colLX + colW / 2, h - 5);
+        ctx.fillText('R', colRX + colW / 2, h - 5);
+      }
+
+      // ============================================================
+      // 8. DRAW PANEL 4: VECTOR SCOPE & CORRELATION
+      // ============================================================
+      function drawScopePanel() {
+        const ctx = ctxs.scope;
+        const w = canvases.scope.clientWidth;
+        const h = canvases.scope.clientHeight;
+
+        // Update HTML Balance & Correlation bars
+        $('balBar').style.left = `${50 + metrics.balance * 45}%`;
+        $('corrBar').style.left = `${50 + metrics.correlation * 45}%`;
+
+        // Persistence fade (Hold keeps trail)
+        if (!state.scopeHold) {
+          ctx.fillStyle = `rgba(13, 14, 17, ${state.scopeDecay})`;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        const cx = w / 2;
+        const cy = h / 2;
+        const radius = Math.min(w, h) * 0.42;
+
+        // Diagonal cross axes
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - radius, cy - radius);
+        ctx.lineTo(cx + radius, cy + radius);
+        ctx.moveTo(cx + radius, cy - radius);
+        ctx.lineTo(cx - radius, cy + radius);
+        ctx.stroke();
+
+        // Axis labels
+        ctx.fillStyle = '#7b8291';
+        ctx.font = '9px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Mid', cx, 12);
+        ctx.fillText('In Phase', cx, 22);
+        ctx.fillText('Mid', cx, h - 14);
+        ctx.fillText('In Phase', cx, h - 4);
+        ctx.textAlign = 'left';
+        ctx.fillText('Side', 6, cy - 3);
+        ctx.fillText('Out of Phase', 6, cy + 8);
+        ctx.textAlign = 'right';
+        ctx.fillText('Side', w - 6, cy - 3);
+        ctx.fillText('Out of Phase', w - 6, cy + 8);
+
+        // Plot glowing cyan Lissajous phase points
+        if (timeBufL && timeBufR && state.isPlaying && !state.scopeFreeze && !state.globalFreeze) {
+          ctx.fillStyle = 'rgba(0, 225, 255, 0.72)';
+          const step = 2;
+          for (let i = 0; i < timeBufL.length; i += step) {
+            let l = timeBufL[i];
+            let r = timeBufR[i];
+            if (state.scopeLog) {
+              l = Math.sign(l) * Math.log10(1 + Math.abs(l) * 9);
+              r = Math.sign(r) * Math.log10(1 + Math.abs(r) * 9);
+            }
+            const x = cx + (l - r) * radius * 0.95;
+            const y = cy - (l + r) * radius * 0.95;
+            ctx.fillRect(x, y, 1.5, 1.5);
+          }
+        }
+      }
+
+      // ============================================================
+      // 9. DRAW PANEL 5: SPECTRUM ANALYZER & SPECTROGRAM
+      // ============================================================
+      function specColorMap(norm, scheme) {
+        const v = clamp(norm, 0, 1);
+        if (scheme === 'Thermal') {
+          const r = Math.floor(clamp(v * 2.5, 0, 1) * 255);
+          const g = Math.floor(clamp((v - 0.35) * 2.2, 0, 1) * 255);
+          const b = Math.floor(clamp((v - 0.7) * 3.0, 0, 1) * 255);
+          return `rgb(${r},${g},${b})`;
+        } else if (scheme === 'Cyan') {
+          const r = Math.floor(clamp((v - 0.65) * 2.8, 0, 1) * 255);
+          const g = Math.floor(v * 230);
+          const b = Math.floor(clamp(0.2 + v * 1.4, 0, 1) * 255);
+          return `rgb(${r},${g},${b})`;
+        }
+        // Default BRY (Deep Purple -> Blue -> Cyan -> Yellow/White)
+        if (v < 0.25) {
+          const t = v / 0.25;
+          return `rgb(${Math.floor(15 + t * 40)}, ${Math.floor(10 + t * 15)}, ${Math.floor(35 + t * 110)})`;
+        } else if (v < 0.55) {
+          const t = (v - 0.25) / 0.3;
+          return `rgb(${Math.floor(55 - t * 30)}, ${Math.floor(25 + t * 165)}, ${Math.floor(145 + t * 95)})`;
+        } else if (v < 0.85) {
+          const t = (v - 0.55) / 0.3;
+          return `rgb(${Math.floor(25 + t * 225)}, ${Math.floor(190 + t * 45)}, ${Math.floor(240 - t * 180)})`;
+        }
+        return `rgb(255, 245, ${Math.floor(60 + (v - 0.85) * 1200)})`;
+      }
+
+      function drawSpecPanel() {
+        const ctx = ctxs.spec;
+        const w = canvases.spec.clientWidth;
+        const h = canvases.spec.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 32, padB = 20, padT = 8, padR = 8;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        // 1. Spectrogram waterfall scrolling upward
+        if (state.specGram && freqBufMix && state.isPlaying && !state.specFreeze && !state.globalFreeze) {
+          const sw = offscreenSpec.width;
+          const sh = offscreenSpec.height;
+          offscreenSpecCtx.drawImage(offscreenSpec, 0, 1, sw, sh - 1, 0, 0, sw, sh - 1);
+
+          const bins = freqBufMix.length;
+          for (let x = 0; x < sw; x += 2) {
+            const frac = x / sw;
+            const binIdx = state.specLog
+              ? Math.floor(Math.pow(frac, 2.4) * (bins * 0.72))
+              : Math.floor(frac * (bins * 0.72));
+            const db = freqBufMix[clamp(binIdx, 0, bins - 1)];
+            const norm = dbToNorm(db, -90, -10);
+            offscreenSpecCtx.fillStyle = specColorMap(norm, state.specColor);
+            offscreenSpecCtx.fillRect(x, sh - 2, 2, 2);
+          }
+        }
+
+        if (state.specGram) {
+          ctx.drawImage(offscreenSpec, padL, padT, plotW, plotH);
+        } else {
+          ctx.fillStyle = '#07080b';
+          ctx.fillRect(padL, padT, plotW, plotH);
+        }
+
+        // 2. Grid lines (Freq & dB)
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1;
+        ctx.font = '9px monospace';
+        ctx.fillStyle = '#9aa1ad';
+        ctx.textAlign = 'right';
+        [0, -12, -24, -36, -48, -60, -72].forEach((db) => {
+          const y = padT + (1 - dbToNorm(db, -80, 0)) * plotH;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          ctx.fillText(db, padL - 4, y + 3);
+        });
+
+        ctx.textAlign = 'center';
+        const freqLabels = [
+          { lbl: '60Hz', f: 0.08 }, { lbl: '125Hz', f: 0.16 }, { lbl: '250Hz', f: 0.28 },
+          { lbl: '500Hz', f: 0.42 }, { lbl: '1.0k', f: 0.56 }, { lbl: '2.0k', f: 0.70 },
+          { lbl: '4.0k', f: 0.82 }, { lbl: '8.0k', f: 0.91 }, { lbl: '20k', f: 0.99 },
+        ];
+        freqLabels.forEach((fl) => {
+          const x = padL + fl.f * plotW;
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+          ctx.fillText(fl.lbl, x, h - 5);
+        });
+
+        if (!freqBufMix) return;
+
+        // 3. Pano/Phase View
+        if (state.specPano) {
+          const bins = Math.min(200, freqBufL.length);
+          ctx.beginPath();
+          for (let i = 0; i < bins; i++) {
+            const x = padL + (i / (bins - 1)) * plotW;
+            const diff = clamp((freqBufR[i] - freqBufL[i]) / 24, -1, 1);
+            const y = padT + plotH * 0.5 + diff * plotH * 0.4;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = '#00f2ff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // 4. 1/3 Octave or Bar Mode
+        if (state.specOctave || state.specBar) {
+          const barCount = state.specOctave ? 31 : 64;
+          const bw = plotW / barCount;
+          const bins = freqBufMix.length;
+          for (let i = 0; i < barCount; i++) {
+            const frac = i / barCount;
+            const binIdx = state.specLog
+              ? Math.floor(Math.pow(frac, 2.4) * (bins * 0.72))
+              : Math.floor(frac * (bins * 0.72));
+            const db = freqBufMix[clamp(binIdx, 0, bins - 1)];
+            const bh = dbToNorm(db, -80, 0) * plotH;
+            ctx.fillStyle = 'rgba(0, 210, 230, 0.55)';
+            ctx.fillRect(padL + i * bw + 1, padT + plotH - bh, Math.max(2, bw - 2), bh);
+          }
+        }
+
+        // 5. Real-time FFT Curve (L/R/Mix)
+        if (state.specFFT) {
+          const drawCurve = (buf, color, fill) => {
+            ctx.beginPath();
+            const bins = buf.length;
+            const steps = 220;
+            for (let i = 0; i <= steps; i++) {
+              const frac = i / steps;
+              const binIdx = state.specLog
+                ? Math.floor(Math.pow(frac, 2.4) * (bins * 0.72))
+                : Math.floor(frac * (bins * 0.72));
+              const db = buf[clamp(binIdx, 0, bins - 1)];
+              const x = padL + frac * plotW;
+              const y = padT + (1 - dbToNorm(db, -80, 0)) * plotH;
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            if (fill) {
+              ctx.lineTo(padL + plotW, padT + plotH);
+              ctx.lineTo(padL, padT + plotH);
+              ctx.closePath();
+              ctx.fillStyle = fill;
+              ctx.fill();
+            }
+          };
+
+          if (state.specLSolo) {
+            drawCurve(freqBufL, '#00e5ff', 'rgba(0, 229, 255, 0.16)');
+          } else if (state.specRSolo) {
+            drawCurve(freqBufR, '#ff6b35', 'rgba(255, 107, 53, 0.16)');
+          } else {
+            drawCurve(freqBufMix, '#00e5ff', 'rgba(0, 210, 230, 0.12)');
+            drawCurve(freqBufL, '#ff6b35', null);
+          }
+
+          if (state.specHold && metrics.fftHold) {
+            drawCurve(metrics.fftHold, '#ffcc00', null);
+          }
+        }
+      }
+
+      // ============================================================
+      // 10. UI EVENT WIRING
+      // ============================================================
+      function wireToggle(id, prop, callback) {
+        const el = $(id);
+        el.addEventListener('click', () => {
+          state[prop] = !state[prop];
+          el.classList.toggle('active', state[prop]);
+          if (callback) callback(state[prop]);
+        });
+      }
+
+      $('srcSynthBtn').addEventListener('click', () => {
+        stopAllSources();
+        setSourceBtn('synth');
+        showToast('Source: Demo Synth');
+      });
+      $('srcFileBtn').addEventListener('click', () => $('audioFileInput').click());
+      $('audioFileInput').addEventListener('change', (e) => loadAudioFile(e.target.files[0]));
+      $('srcMicBtn').addEventListener('click', () => {
+        stopAllSources();
+        setSourceBtn('mic');
+        showToast('Source: Microphone / Line-In — Click Play');
+      });
+      $('playPauseBtn').addEventListener('click', togglePlay);
+
+      $('masterGain').addEventListener('input', (e) => {
+        state.masterGain = parseFloat(e.target.value);
+        if (gainNode) gainNode.gain.value = state.masterGain;
+        const db = linToDb(state.masterGain);
+        $('gainReadout').textContent = `${db >= 0 ? '+' : ''}${db.toFixed(1)} dB`;
+      });
+
+      $('globalResetBtn').addEventListener('click', resetAllMetrics);
+      wireToggle('globalFreezeBtn', 'globalFreeze');
+
+      // Level panel controls
+      $('lvlReset').addEventListener('click', () => {
+        metrics.holdL = metrics.holdR = metrics.holdM = metrics.holdS = -96;
+        metrics.histogram.fill(0);
+      });
+      wireToggle('lvlFreeze', 'lvlFreeze');
+      $('lvlScale').addEventListener('change', (e) => (state.lvlScale = e.target.value));
+      wireToggle('lvlRms3', 'lvlRms3');
+      wireToggle('lvlShowL', 'lvlShowL');
+      wireToggle('lvlShowR', 'lvlShowR');
+
+      // Loudness panel controls
+      $('lufsReset').addEventListener('click', () => {
+        metrics.integratedEnergy = 0;
+        metrics.integratedCount = 0;
+        metrics.lufsHist.fill(0);
+        metrics.lufsTimelineData.fill(-42);
+      });
+      wireToggle('lufsFreeze', 'lufsFreeze');
+      wireToggle('lufsTimeline', 'lufsTimeline');
+      $('lufsTarget').addEventListener('change', (e) => (state.lufsTarget = parseFloat(e.target.value)));
+
+      // Bit panel controls
+      $('bitReset').addEventListener('click', () => { metrics.bitMaxL = metrics.bitMaxR = 0; });
+      wireToggle('bitFreeze', 'bitFreeze');
+      ['bitPattern', 'bitDistrib', 'bitDepth', 'bitInvert'].forEach((id) => {
+        $(id).addEventListener('click', () => {
+          state.bitMode = id.replace('bit', '').toLowerCase();
+          ['bitPattern', 'bitDistrib', 'bitDepth', 'bitInvert'].forEach((b) => $(b).classList.toggle('active', b === id));
+        });
+      });
+
+      // Scope panel controls
+      $('scopeReset').addEventListener('click', () => {
+        ctxs.scope.clearRect(0, 0, canvases.scope.clientWidth, canvases.scope.clientHeight);
+      });
+      wireToggle('scopeFreeze', 'scopeFreeze');
+      $('scopeLin').addEventListener('click', () => {
+        state.scopeLog = false;
+        $('scopeLin').classList.add('active');
+        $('scopeLog').classList.remove('active');
+      });
+      $('scopeLog').addEventListener('click', () => {
+        state.scopeLog = true;
+        $('scopeLog').classList.add('active');
+        $('scopeLin').classList.remove('active');
+      });
+      $('scopeDecay').addEventListener('input', (e) => (state.scopeDecay = parseFloat(e.target.value)));
+      wireToggle('scopeHold', 'scopeHold');
+
+      // Spectrum panel controls
+      $('specReset').addEventListener('click', () => {
+        if (metrics.fftHold) metrics.fftHold.fill(-100);
+        offscreenSpecCtx.fillStyle = '#07080b';
+        offscreenSpecCtx.fillRect(0, 0, offscreenSpec.width, offscreenSpec.height);
+      });
+      wireToggle('specFreeze', 'specFreeze');
+      wireToggle('specFFT', 'specFFT');
+      wireToggle('specGram', 'specGram');
+      wireToggle('specPano', 'specPano');
+      wireToggle('specOctave', 'specOctave');
+      wireToggle('specBar', 'specBar');
+      wireToggle('specHold', 'specHold');
+      wireToggle('specLSolo', 'specLSolo');
+      wireToggle('specRSolo', 'specRSolo');
+      $('specLin').addEventListener('click', () => {
+        state.specLog = false;
+        $('specLin').classList.add('active');
+        $('specLog').classList.remove('active');
+      });
+      $('specLog').addEventListener('click', () => {
+        state.specLog = true;
+        $('specLog').classList.add('active');
+        $('specLin').classList.remove('active');
+      });
+      $('specColor').addEventListener('change', (e) => (state.specColor = e.target.value));
+
+      // Sidebar Solo Matrix
+      const soloBtns = [
+        { id: 'soloLeft', mode: 'L' },
+        { id: 'soloRight', mode: 'R' },
+        { id: 'soloMid', mode: 'M' },
+        { id: 'soloSide', mode: 'S' },
+      ];
+      soloBtns.forEach(({ id, mode }) => {
+        $(id).addEventListener('click', () => {
+          state.soloMode = state.soloMode === mode ? 'none' : mode;
+          soloBtns.forEach((b) => $(b.id).classList.toggle('active-cyan', state.soloMode === b.mode));
+          applySoloMatrix();
+        });
+      });
+
+      // HR Audio Check
+      wireToggle('hrBandpass', 'hrBandpass', applyHRFilter);
+      wireToggle('hrTranspose', 'hrTranspose', applyHRFilter);
+      wireToggle('hrMonitor', 'hrMonitor', (on) => {
+        if (monitorGain) monitorGain.gain.value = on ? 1 : 0;
+      });
+
+      // Drag & Drop support
+      if (0) window.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        $('dropOverlay').classList.add('visible');
+      });
+      window.addEventListener('dragleave', (e) => {
+        if (e.relatedTarget === null) $('dropOverlay').classList.remove('visible');
+      });
+      if (0) window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        $('dropOverlay').classList.remove('visible');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadAudioFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      // ============================================================
+      // 11. MAIN 60FPS ANIMATION LOOP
+      // ============================================================
+      function loop() {
+        updateMetrics();
+        drawLevelPanel();
+        drawLoudnessPanel();
+        drawBitPanel();
+        drawScopePanel();
+        drawSpecPanel();
+        requestAnimationFrame(loop);
+      }
+
+
+      // ===== PLUGIN BRIDGE: audio comes from FL Studio =====
+      const juceBack = window.__JUCE__.backend;
+      const N = 4096;
+      let inL = new Float32Array(N), inR = new Float32Array(N), rate = 48000;
+      function analyser(size, smooth, pick) {
+        const last = new Float32Array(size / 2);
+        const re = new Float32Array(size), im = new Float32Array(size);
+        return {
+          fftSize: size, frequencyBinCount: size / 2,
+          getFloatTimeDomainData(o) { for (let i = 0; i < size; i++) o[i] = pick(N - size + i); },
+          getFloatFrequencyData(o) {
+            for (let i = 0; i < size; i++) {
+              const a = 2 * Math.PI * i / size;
+              re[i] = pick(N - size + i) * (0.42 - 0.5 * Math.cos(a) + 0.08 * Math.cos(2 * a)); im[i] = 0;
+            }
+            for (let i = 1, j = 0; i < size; i++) {
+              let b = size >> 1; for (; j & b; b >>= 1) j ^= b; j |= b;
+              if (i < j) { const t = re[i]; re[i] = re[j]; re[j] = t; }
+            }
+            for (let len = 2; len <= size; len <<= 1) {
+              for (let k = 0; k < len / 2; k++) {
+                const wr = Math.cos(-2 * Math.PI * k / len), wi = Math.sin(-2 * Math.PI * k / len);
+                for (let i = k; i < size; i += len) {
+                  const j = i + len / 2;
+                  const tr = re[j] * wr - im[j] * wi, ti = re[j] * wi + im[j] * wr;
+                  re[j] = re[i] - tr; im[j] = im[i] - ti; re[i] += tr; im[i] += ti;
+                }
+              }
+            }
+            for (let i = 0; i < size / 2; i++) {
+              last[i] = smooth * last[i] + (1 - smooth) * Math.hypot(re[i], im[i]) / size;
+              o[i] = 20 * Math.log10(last[i] + 1e-12);
+            }
+          }
+        };
+      }
+      analyserL = analyser(2048, 0.65, (i) => inL[i]);
+      analyserR = analyser(2048, 0.65, (i) => inR[i]);
+      analyserMix = analyser(4096, 0.72, (i) => (inL[i] + inR[i]) * 0.5);
+      timeBufL = new Float32Array(2048); timeBufR = new Float32Array(2048);
+      freqBufL = new Float32Array(1024); freqBufR = new Float32Array(1024);
+      freqBufMix = new Float32Array(2048);
+      metrics.fftHold = new Float32Array(2048).fill(-100);
+      state.isPlaying = true;
+      const decode = (t) => new Float32Array(Uint8Array.from(atob(t), (c) => c.charCodeAt(0)).buffer);
+      juceBack.addEventListener('audio', (d) => {
+        inL = decode(d.l); inR = decode(d.r); rate = d.sr;
+        $('statusPill').textContent = `FL INPUT · ${(rate / 1000).toFixed(1)}kHz`;
+      });
+      ['srcSynthBtn', 'srcFileBtn', 'srcMicBtn', 'playPauseBtn'].forEach((id) => ($(id).style.display = 'none'));
+      const send = () => juceBack.emitEvent('controls', {
+        gain: state.masterGain, solo: ['none', 'L', 'R', 'M', 'S'].indexOf(state.soloMode),
+        bandpass: state.hrBandpass, transpose: state.hrTranspose, monitor: state.hrMonitor });
+      document.addEventListener('click', send);
+      $('masterGain').addEventListener('input', send);
+
+      window.onload = () => {
+        resizeAllCanvases();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
